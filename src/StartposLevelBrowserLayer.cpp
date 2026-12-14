@@ -106,7 +106,7 @@ void SLBL::onCopy(CCObject* sender) {
             NotificationIcon::Warning,
             2
         )->show();
-        this->keyBackClicked();
+        replace_scene(EditLevelLayer::scene(this->m_return_to));
         return;
     }
 
@@ -132,7 +132,7 @@ void SLBL::onCopy(CCObject* sender) {
         2
     )->show();
 
-    this->keyBackClicked();
+    replace_scene(EditLevelLayer::scene(this->m_return_to));
 }
 
 void SLBL::change_button(CCMenuItemSpriteExtra* button) { 
@@ -222,8 +222,7 @@ bool SLBL::init(SLBLType type, GJGameLevel* return_to, bool challenge) {
 
             break;
         }
-        case SLBLType::CreatedCopyFrom:
-        case SLBLType::CreatedCopyTo: {
+        default: {
             if (!init_lbl_mylevels(this)) return false;
             this->getChildByID("new-level-menu")->removeAllChildren();
 
@@ -263,11 +262,7 @@ void SLBL::onBack_updated(CCObject* sender) {
 }
 
 void SLBL::keyBackClicked() {
-    switch (this->m_type) {
-        case SLBLType::SavedCopyFrom:
-        case SLBLType::CreatedCopyFrom:
-            replace_scene(StartposCopyFromLayer::scene(this->m_return_to));
-            break;
+    switch (this->m_type) {    
         case SLBLType::CreatedCopyToSwapButton:
             replace_scene(EditLevelLayer::scene(this->m_return_to));
             break;
@@ -276,6 +271,9 @@ void SLBL::keyBackClicked() {
                 this->m_return_to, 
                 this->m_challenge
             ));
+            break;
+        default:
+            replace_scene(StartposCopyFromLayer::scene(this->m_return_to));
             break;
     }
 }
