@@ -9,9 +9,10 @@
 	"id": "coral.startpos-cloning",
 	"name": "Startpos Cloning",
 	"version": "v1.0.0",
-	"developer": "coral",
+	"developer": "hacketo7s",
 	"description": "",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
-	}
+	},
+	"tags": ["offline", "enhancement", "utility"]
 }
