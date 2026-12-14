@@ -6,7 +6,7 @@
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "coral.startpos-cloning",
+	"id": "hacketo7s.startpos-cloning",
 	"name": "Startpos Cloning",
 	"version": "v1.0.0",
 	"developer": "hacketo7s",
@@ -15,7 +15,7 @@
 		"geode.node-ids": ">=v1.23.3"
 	},
 	"links": {
-        "source": "https://github.com/hacketo7s/Startpos-Cloning",
+        "source": "https://github.com/hacketo7s/Startpos-Cloning"
     },
 	"tags": ["offline", "enhancement", "utility"]
 }
