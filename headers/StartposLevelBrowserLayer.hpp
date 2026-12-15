@@ -29,7 +29,7 @@ private:
 
     // CCMenuItemSpriteExtra overrides 
     void onBack_updated(CCObject* sender);
-    void onCopy(CCObject* sender);
+    void on_copy(CCObject* sender);
 
     GJGameLevel* m_return_to;
     SLBLType m_type;
