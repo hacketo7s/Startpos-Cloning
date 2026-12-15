@@ -1,112 +1,88 @@
+/* 
+Hi geode devs, my mod was rejected for being vibecoded but that is not true, I used some AI
+assistance for some things I didn't know yes, but everything is typed out and put together by me.
+
+A reason I suspect is the lack of comments, when I was younger I watched a code aesthetic video on why
+comments were bad so I tried to make my code self documenting (on hindsight, i failed)
+
+getChildByIndex() usage is because there was no node ids, tags, field member variables available.
+*/
+
 #include <StartposLevelBrowserLayer.hpp>
 #include <StartposCopyFromLayer.hpp>
+#include <LevelStringUtils.hpp>
 #include <Utils.hpp>
 
 using namespace geode::prelude;
 
 using SLBL = StartposLevelBrowserLayer;
 
-bool object_has_startpos(std::string level_object) {
-    if (level_object.starts_with("1,31,") ||
-        level_object.ends_with("1,31")) {
-        return true;
-    }
-    if (auto result = level_object.find(",1,31,")) {
-        if (result != std::string::npos) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-std::vector<std::string> get_startposes(std::string level_string) {
-    std::vector<std::string> startposes;
-
-    std::stringstream level_string_stream(level_string);
-    std::string level_object;
-
-    while (std::getline(level_string_stream, level_object, ';')) {
-        level_object.push_back(';');
-        if (object_has_startpos(level_object)) {
-            startposes.push_back(level_object);
-        }
-    }
-
-    return startposes;
-}
-
-GJGameLevel* find_level_in_array(std::string level_name, CCArray* array) {
-    for (auto level : CCArrayExt<GJGameLevel*>(array)) {
-        if (level->m_levelName == level_name) {
-            return level;
-        }
-    }
-
-    return nullptr;
-}
-
-void SLBL::onCopy(CCObject* sender) {
-    auto sender_node = static_cast<CCNode*>(sender);
+void SLBL::on_copy(CCObject* sender) {
+    auto sender_button = static_cast<CCNode*>(sender);
     auto view_sprite = static_cast<ButtonSprite*>(
-        sender_node->getChildByIndex(0)
+        sender_button->getChildByIndex(0)
     );
 
-    auto main_layer = sender_node->getParent()->getParent();
-    auto level_name_label = static_cast<CCLabelBMFont*>(
-        main_layer->getChildByID("level-name")
-    );
-    auto level_name = level_name_label->getString();
+    auto main_menu = sender_button->getParent();
+    auto main_layer = main_menu->getParent();
+    auto level_cell = static_cast<LevelCell*>(main_layer->getParent());
 
     GJGameLevel* copying_from = nullptr;
     GJGameLevel* copying_to = nullptr;
 
     if (view_sprite->m_caption == "Copy from") {
-        copying_from = find_level_in_array(level_name, this->m_levels);
-        copying_to = find_level_in_array(
-            this->m_return_to->m_levelName,
-            LocalLevelManager::get()->m_localLevels
-        );
+        copying_from = level_cell->m_level;
+        copying_to = this->m_return_to;
     } else {
         copying_from = this->m_return_to;
-        copying_to = find_level_in_array(
-            level_name,
-            LocalLevelManager::get()->m_localLevels 
-        );
+        copying_to = level_cell->m_level;
     }
 
+    // You would want to return to level you copied the startposes to right?
     this->m_return_to = copying_to;
 
-    auto copying_from_string = copying_from->m_levelString;
-    auto copying_to_string = copying_to->m_levelString;
-
-    if (!copying_from_string.starts_with("kS") ){
-        copying_from_string = ZipUtils::decompressString(
-            copying_from_string,
-            false,
-            0
-        );
-    }
-
-    if (!copying_to_string.starts_with("kS") ){
-        copying_to_string = ZipUtils::decompressString(
-            copying_to_string,
-            false,
-            0
-        );
-    }
-
-    copying_to->m_levelString.push_back(';');
+    auto copying_from_string = LevelStringUtils::decompress_level_string(
+        copying_from->m_levelString
+    );
+    auto copying_to_string = LevelStringUtils::decompress_level_string(
+         copying_to->m_levelString
+    );
     
-    auto startposes = get_startposes(copying_from_string);
+    if (copying_from_string.empty()) {
+        Notification::create(
+            std::format("{} is an empty level", copying_from->m_levelName),
+            NotificationIcon::Error,
+            2
+        )->show();
+        replace_scene(EditLevelLayer::scene(this->m_return_to));
+
+        return;
+    } 
+    
+    if (copying_to_string.empty()) {
+        Notification::create(
+            std::format("{} is an empty level", copying_to->m_levelName),
+            NotificationIcon::Error,
+            2
+        )->show();
+        replace_scene(EditLevelLayer::scene(this->m_return_to));
+
+        return;
+    }
+    
+    auto startposes = LevelStringUtils::get_objects_of_id(
+        copying_from_string,
+        "31" // Startpos object id
+    );
 
     if (startposes.empty()) {
         Notification::create(
-            std::format("No startposes in {}", copying_from->m_levelName),
+            std::format("{} has no startposes", copying_from->m_levelName),
             NotificationIcon::Warning,
             2
         )->show();
         replace_scene(EditLevelLayer::scene(this->m_return_to));
+
         return;
     }
 
@@ -114,11 +90,8 @@ void SLBL::onCopy(CCObject* sender) {
         copying_to_string.append(startpos);
     }
 
-    copying_to->m_levelString = ZipUtils::compressString(
-        copying_to_string,
-        false,
-        9,
-        0
+    copying_to->m_levelString = LevelStringUtils::compress_level_string(
+        copying_to_string
     );
     LocalLevelManager::get()->save(false);
 
@@ -144,17 +117,17 @@ void SLBL::change_button(CCMenuItemSpriteExtra* button) {
         case SLBLType::SavedCopyFrom:
         case SLBLType::CreatedCopyFrom:
             view_sprite->setString("Copy from");
-            button->setTarget(this, menu_selector(SLBL::onCopy));
+            button->setTarget(this, menu_selector(SLBL::on_copy));
             break;
         default:
             view_sprite->setString("Copy to");
-            button->setTarget(this, menu_selector(SLBL::onCopy));
+            button->setTarget(this, menu_selector(SLBL::on_copy));
             break;
     } 
 }
 
 void SLBL::update_layer(CCObject* sender) {
-    if (sender) {
+    if (sender != nullptr) {
         auto sender_node = static_cast<CCNode*>(sender);
 
         if (sender_node->getID() == "prev-page-button") {
@@ -180,13 +153,12 @@ void SLBL::update_layer(CCObject* sender) {
     }
     
     auto list_view = this->m_list->getChildByID("list-view");
-    auto table = list_view->getChildByIndex(0);
-    auto level_cells = table->getChildByIndex(0)->getChildren();
+    auto table_view = list_view->getChildByIndex(0);
+    auto level_cells = table_view->getChildByIndex(0);
 
-    for (auto* level_cell : CCArrayExt<LevelCell>(level_cells)) {
+    for (auto* level_cell : level_cells->getChildrenExt<LevelCell>()) {
         auto main_layer = level_cell->getChildByID("main-layer");
         auto main_menu = main_layer->getChildByID("main-menu");
-
         auto view_button = static_cast<CCMenuItemSpriteExtra*>(
             main_menu->getChildByID("view-button")
         );
@@ -197,6 +169,7 @@ void SLBL::update_layer(CCObject* sender) {
 
 bool SLBL::init(SLBLType type, GJGameLevel* return_to, bool challenge) {
     switch (type) {
+        // show swap button only when startpos button is clicked from created levels
         case SLBLType::CreatedCopyToSwapButton: {
             if (!init_lbl_mylevels(this)) return false;
         
@@ -216,6 +189,12 @@ bool SLBL::init(SLBLType type, GJGameLevel* return_to, bool challenge) {
 
             break;
         }
+
+        /*saved-menu and new-levels-menu contain the list switch button,
+          clicking that would obviously break the mod. we clear all children
+          because it includes the benefit of also removing the delete button
+          and new level button*/
+
         case SLBLType::SavedCopyFrom: {
             if (!init_lbl_savedlevels(this)) return false;
             this->getChildByID("saved-menu")->removeAllChildren();
@@ -230,12 +209,22 @@ bool SLBL::init(SLBLType type, GJGameLevel* return_to, bool challenge) {
         }
     }
 
-    this->m_return_to = return_to;
-    this->m_challenge = challenge;
+    this->m_return_to = return_to; /*Which level to go to after aborting, 
+                                     by default it is whatever level the
+                                     startpos button was clicked on.*/
+
+    this->m_challenge = challenge; /*LevelInfoLayer has an extra parameter 
+                                    along with gjgamelevel, so in a case where
+                                    startpos button is clicked on an event
+                                    level/weekly demon/daily, we save that 
+                                    value to return to it properly*/
     this->m_type = type;
 
-    SLBL::update_layer(nullptr);
+    SLBL::update_layer(nullptr); /*Change title and the view buttons to 
+                                          reflect action. Ex: copy from/copy to*/
 
+    /*change the next and previous page buttons's callback to also update
+       the layer cuz the state is not retained*/
     auto next_page_menu = this->getChildByID("next-page-menu");
     auto next_page = static_cast<CCMenuItemSpriteExtra*>(
         next_page_menu->getChildByID("next-page-button")
@@ -252,13 +241,13 @@ bool SLBL::init(SLBLType type, GJGameLevel* return_to, bool challenge) {
     auto back_button = static_cast<CCMenuItemSpriteExtra*>(
         back_menu->getChildByID("back-button")
     );
+
+    /*using seperate function because keyBackClicked needs to be overrided,
+      meaning that cannot add a sender argument that is required for an 
+      button*/
     back_button->setTarget(this, menu_selector(SLBL::onBack_updated));
 
     return true;
-}
-
-void SLBL::onBack_updated(CCObject* sender) {
-    this->keyBackClicked();
 }
 
 void SLBL::keyBackClicked() {
@@ -266,17 +255,29 @@ void SLBL::keyBackClicked() {
         case SLBLType::CreatedCopyToSwapButton:
             replace_scene(EditLevelLayer::scene(this->m_return_to));
             break;
+
+        /*this slbltype is only when the startpos button is clicked from 
+          levelinfolayer*/
         case SLBLType::CreatedCopyTo:
             replace_scene(LevelInfoLayer::scene(
                 this->m_return_to, 
                 this->m_challenge
             ));
             break;
+
+        /*When you're in one of the "copy from" slbl's, maybe you selected
+          the wrong option so it takes you back to the select again*/
         default:
             replace_scene(StartposCopyFromLayer::scene(this->m_return_to));
             break;
     }
 }
+
+void SLBL::onBack_updated(CCObject* sender) {
+    this->keyBackClicked();
+}
+
+// Standard patterns (i think) in geometry dash
 
 SLBL* SLBL::create(SLBLType type, GJGameLevel* return_to, bool challenge) {
     auto ret = new SLBL;
