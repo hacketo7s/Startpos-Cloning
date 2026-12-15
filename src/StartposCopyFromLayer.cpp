@@ -4,6 +4,7 @@
 
 using namespace geode::prelude;
 
+// Recreating the menu in CreatorLayer
 CCMenu* creator_buttons_menu() {
     auto menu = CCMenu::create();
     auto win_size = CCDirector::get()->getWinSize();
@@ -106,6 +107,8 @@ bool StartposCopyFromLayer::init(GJGameLevel* return_to) {
 
     return true;
 }
+
+// Standard gd patterns?
 
 StartposCopyFromLayer* StartposCopyFromLayer::create(GJGameLevel* return_to) {
     auto ret = new StartposCopyFromLayer;
