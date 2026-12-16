@@ -6,7 +6,7 @@ using namespace geode::prelude;
 
 inline auto spriteFrameName_button(
     const char* sfn, 
-    std::move_only_function<void(CCObject*)> callback) {
+    geode::Function<void(CCObject*)> callback) {
         
     auto sprite = CCSprite::createWithSpriteFrameName(sfn);
     auto button = CCMenuItemExt::createSpriteExtra(
