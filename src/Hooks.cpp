@@ -11,10 +11,11 @@ class $modify(EditLevelLayer) {
         if (!EditLevelLayer::init(level)) return false;
         
         auto st_callback = [level](CCObject*) {
-            replace_scene(StartposLevelBrowserLayer::scene(
+            auto scene = StartposLevelBrowserLayer::scene(
                 SLBLType::CreatedCopyToSwapButton,
                 level
-            ));
+            );
+            replace_scene_with_fade(scene);
         };
 
         auto st_button = spriteFrameName_button(
@@ -37,11 +38,12 @@ class $modify(LevelInfoLayer) {
         if (!LevelInfoLayer::init(level, challenge)) return false;
 
         auto st_callback = [level, challenge](CCObject *) {
-          replace_scene(StartposLevelBrowserLayer::scene(
-              SLBLType::CreatedCopyTo, 
-              level, 
-              challenge
-            ));
+            auto scene = StartposLevelBrowserLayer::scene(
+                SLBLType::CreatedCopyTo, 
+                level, 
+                challenge
+            );
+            replace_scene_with_fade(scene);
         };
 
         auto st_button = spriteFrameName_button(
