@@ -8,7 +8,7 @@
 	},
 	"id": "hacketo7s.startpos-cloning",
 	"name": "Startpos Cloning",
-	"version": "v1.1.1",
+	"version": "v1.1.2",
 	"developer": "hacketo7s",
 	"description": "Clone startposes level to level easily!",
 	"dependencies": {
